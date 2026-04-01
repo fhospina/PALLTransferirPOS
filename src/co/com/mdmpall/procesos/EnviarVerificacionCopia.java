@@ -1,0 +1,137 @@
+/*
+ * To change this license header, choose License Headers in Project Properties.
+ * To change this template file, choose Tools | Templates
+ * and open the template in the editor.
+ */
+package co.com.mdmpall.procesos;
+
+import co.com.mdmpall.control.MdmConfigFacade;
+import co.com.mdmpall.control.MdmRegistroActualizacionesDetalleFacade;
+import co.com.mdmpall.modelo.MdmConfig;
+import co.com.mdmpall.modelo.MdmRegistroActualizacionesDetalle;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+/**
+ *
+ * @author Usuario
+ */
+public class EnviarVerificacionCopia extends Thread {
+
+    private String nombre;
+    private long initialTime;
+    private String codigo;
+    private String listado;
+    private String ipvpn;
+    private int codRegistro;
+
+    @Override
+    public void run() {
+        try {
+            //System.out.println("datos");
+            String password = "";
+            //System.out.println(codRegistro + " - " + codigo + ": " + nombre);
+            if (null == codigo) {
+            } else {
+                switch (Integer.parseInt(codigo)) {
+                    case 0:
+                        password = "locurasa";
+                        break;
+                    case 55:
+                        password = "P411.s4";
+                        break;
+                    case 86:
+                    case 18:
+                    case 33:
+                    case 135:
+                        password = "P4112019";
+                        break;
+                    default:
+                        password = "P4112019";
+                        break;
+                }
+            }
+            String comando = "sshpass -p " + password + " ssh root@" + ipvpn + " ls /var/backup_bd/ -ltrp | grep -v / | tail -2";
+            System.out.println(comando);
+            try {
+                Process cpyFileLocal = Runtime.getRuntime().exec(comando);
+                int exitVal = -1;
+                boolean wexitVal = cpyFileLocal.waitFor(20, TimeUnit.SECONDS);
+                if (!wexitVal) {
+                    System.out.println("timeout");
+                    cpyFileLocal.destroy();
+                }
+                InputStream stderr = cpyFileLocal.getErrorStream();
+                InputStreamReader isr = new InputStreamReader(stderr);
+                BufferedReader br = new BufferedReader(isr);
+                String line = null;
+                while ((line = br.readLine()) != null) {
+                    System.out.println(line);
+                }
+                exitVal = cpyFileLocal.exitValue();
+                //System.out.println("VALOR: " + exitVal + " : " + wexitVal);
+                if (exitVal > 0) {
+                    System.out.println("Error verificacion: " + codigo + " : " + nombre);
+                } else {
+                    System.out.println("Verificacion completa: " + codigo + " : " + nombre);
+                }
+            } catch (Exception e) {
+                System.out.println("OTRO ERROR: " + e.getMessage());
+            }
+        }catch(Exception g){
+        }
+    }
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
+    }
+
+    public long getInitialTime() {
+        return initialTime;
+    }
+
+    public void setInitialTime(long initialTime) {
+        this.initialTime = initialTime;
+    }
+
+    public String getCodigo() {
+        return codigo;
+    }
+
+    public void setCodigo(String codigo) {
+        this.codigo = codigo;
+    }
+
+    public String getListado() {
+        return listado;
+    }
+
+    public void setListado(String listado) {
+        this.listado = listado;
+    }
+
+    public String getIpvpn() {
+        return ipvpn;
+    }
+
+    public void setIpvpn(String ipvpn) {
+        this.ipvpn = ipvpn;
+    }
+
+    public int getCodRegistro() {
+        return codRegistro;
+    }
+
+    public void setCodRegistro(int codRegistro) {
+        this.codRegistro = codRegistro;
+    }
+
+}
